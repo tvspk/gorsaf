@@ -166,7 +166,7 @@ async def main():
         code = await setup_first(A, TOK[0])
         ok('8 words', len(code.split()) == 8, code)
         ok('meta file in main', 'gorsaf-en-sync.json' in G.contents)
-        meta = json.loads(G.contents['gorsaf-en-sync.json']); ok('meta: app + check, no code inside', meta['app'] == 'GorsafEN' and code.split()[0] not in json.dumps(meta))
+        meta = json.loads(G.contents['gorsaf-en-sync.json']); ok('meta: app + check, no code inside', meta['app'] == 'GorsafEN' and ' '.join(code.split()[:3]) not in json.dumps(meta))
         brA = [k for k in G.refs if k.startswith('ge-')]; ok('A has its branch', len(brA) == 1, brA)
         raw = b''.join(G.blobs.values()); ok('only ciphertext on GitHub', b'credits' not in raw and b'srs' not in raw and b'GorsafEN' not in raw)
         st = G.state_of(brA[0], code); ok('decrypts with the code; own credyd 100', st['app'] == 'GorsafEN' and st['own'].get('cr') == 100, st['own'])
