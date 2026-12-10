@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0c131f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script>window.GORSAF_WEB_VER="3.14-en"</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0c131f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script>window.GORSAF_WEB_VER="3.15-en"</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script>
 /* Standalone build: progress is kept in the app's own storage on this device instead of a claude.ai account. */
 window.GORSAF_LOCAL=true;
 window.claude={use:async function(n){
@@ -6293,14 +6293,17 @@ function syMerge(present,fresh){const c=SY,adopt=!c.joined&&c.join==='adopt',old
 function syPersist(){try{if(store){const d=snapshot();lastSaved=JSON.stringify(d);store.set(d)}}catch(e){}
   try{if(mhStore){const d={v:1,c:mnS().c};mhLast=JSON.stringify(d);mhStore.set(d)}}catch(e){}
   sySave()}
-const syFingerprint=()=>JSON.stringify([syCount(),sySets()]);
+/* key order must not matter (a merge rebuilds S.stats in another order: same progress, other string); from Moonlight Mart 1.27 */
+const syCanon=v=>Array.isArray(v)?'['+v.map(syCanon).join(',')+']':syObj(v)?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+syCanon(v[k])).join(',')+'}':JSON.stringify(v);
+const syFingerprint=()=>syCanon([syCount(),sySets()]);
+const syAll=()=>syFingerprint()+syCanon([...syItems()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
 
 /* ---------- one sync ---------- */
 /* quick (on leaving the app): upload only, no downloads from the other devices (they come at the next sync), and when this
    device has uploaded before, not even the branch list: as few requests as possible before Android stops the app */
 async function syNow(manual,quick){if(!syOn())return false;if(syBusy){if(quick)syAgain=true;return false}syBusy=true;syAgain=false;const c=SY,P='/repos/'+c.repo;c.lastAttempt=Date.now();sySave();syRefresh();
   let ok=false,damaged=false,res=null,before='';
-  try{before=syFingerprint()+JSON.stringify([...syItems()]);
+  try{
     const short=quick&&!manual&&!!c.upHash,refs=short?[]:await gh(c.token,'GET',P+'/git/matching-refs/heads/ge-'),present=new Set(short?Object.keys(c.dev):[]),fresh={};let own=short?'kept':null;
     for(const ref of Array.isArray(refs)?refs:[]){const br=String(ref.ref||'').replace(/^refs\/heads\//,''),cs=ref.object&&ref.object.sha;
       if(!SY_RE_BR.test(br)||!SY_SHA.test(cs||''))continue;
@@ -6313,7 +6316,8 @@ async function syNow(manual,quick){if(!syOn())return false;if(syBusy){if(quick)s
         if(!d||d.app!==SY_APP||d.v!==1)throw new Error('shape');fresh[br]={d,cs}}
       catch(e){if(e instanceof SyErr)throw e;console.warn('sync: unreadable',br,e);damaged=true}}
     if(c!==SY)return false;
-    res=syMerge(present,fresh);syPersist();syFp=syFingerprint();
+    /* compared only around the merge: answers given while downloading are this device's own, not news from the others */
+    before=syAll();res=syMerge(present,fresh);res.got=before!==syAll();syPersist();syFp=syFingerprint();
     const it={};for(const k in c.it){const [s,at]=c.it[k];if(at>0)it[k]=[JSON.parse(s),at]}
     const body=JSON.stringify({app:SY_APP,v:1,own:res.O,sets:sySets(),it}),hs=syHash(body);
     if(hs!==c.upHash||!own){
@@ -6327,7 +6331,7 @@ async function syNow(manual,quick){if(!syOn())return false;if(syBusy){if(quick)s
     c.joined=true;delete c.join;c.lastSync=Date.now();c.lastError=damaged?'damaged':null;ok=true}
   catch(e){console.warn('sync failed',e);c.lastError=e instanceof SyErr?(e.kind==='http'&&e.status?'http:'+e.status:e.kind):'other'}
   finally{syBusy=false;if(SY===c)sySave();if(syAgain){syAgain=false;if(document.hidden)setTimeout(()=>syNow(false,true),0)}}
-  if(res&&before!==syFingerprint()+JSON.stringify([...syItems()]))syShow();
+  if(res&&res.got)syShow();
   syRefresh(manual?(ok?(damaged?SYT.e.damaged:SYT.done):''):'');
   return ok}
 /* after a merge: repaint what is on screen, but never in the middle of a round (it shows the new state at the desk) */

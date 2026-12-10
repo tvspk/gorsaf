@@ -6,7 +6,7 @@ encryption (only ciphertext on "GitHub", decrypted here with the same HKDF/AES-G
 3 devices (also when changed at the same time), sync again changes nothing and uploads nothing, last changed wins per card
 (srs, Mnemo), station part repaired vs stale broken, weak spots removed, cases/souvenirs/shop union, streak, join with own
 progress (take / add), new token after 401, damaged data of another device, reset progress and restore from a backup turn sync off on that device only,
-restore from a backup wins everywhere, upload by itself after a change, footer link, no Czech, no sideways scroll at 375 px,
+upload by itself after a change, footer link, no Czech, no sideways scroll at 375 px,
 no script errors, new-version bar (fake GorsafAndroid). Run:  python3 testy/test_sync.py   (needs index.html: build_web.py)"""
 import os, sys, asyncio, json, base64, hashlib, gzip, datetime as dt, threading, functools, http.server, re
 from playwright.async_api import async_playwright
@@ -188,7 +188,7 @@ async def main():
 
         # concurrent: A earns 50, B earns 30 and spends 20 (buys an item), both change the same card; B later
         await E(A, f"S.credits+=50;S.srs['c1:x#1']={{i:3,due:'2031-01-01'}};save()")
-        await asyncio.sleep(0.5)   # more than the error of each device’s GitHub clock estimate (skew)
+        await asyncio.sleep(2.5)   # GitHub's clock (skew) is known to about a second: changes closer than that may go either way
         await E(B, f"S.credits+=30;S.credits-=20;S.owned.add({json.dumps(shop[0])});S.srs['c1:x#1']={{i:0,due:'2026-11-18'}};mnS().c['2r']=[5,1,250,1,0];save();mhSave()")
         for p in (A, B, A): ok(f'{p.name}: sync ok', await sync(p))
         sa, sb = await state(A), await state(B)
