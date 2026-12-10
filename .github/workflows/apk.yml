@@ -38,6 +38,20 @@ jobs:
           cmp /tmp/en.html game-en/gorsaf-abercastell-en.html || { echo "::error::game-en is out of date: run python3 -I mnemo/make_en.py"; exit 1; }
           python3 -I scripts/build_web.py --check
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test tools (Playwright with Chromium)
+        run: |
+          python3 -m pip install -q playwright==1.63.0 cryptography
+          python3 -m playwright install --with-deps chromium
+
+      - name: Tests (game checks, sync between devices)
+        run: |
+          python3 -u tools/run_checks.py game-en/gorsaf-abercastell-en.html
+          python3 -u testy/test_sync.py
+
       - name: Build the APK
         env:
           KS_B64: ${{ secrets.GORSAF_EN_KEYSTORE }}
