@@ -270,6 +270,14 @@ async def main():
         ok('footer link warns', '⚠' in await E(A, "home(),document.getElementById('sylink').textContent"))
         G.tokens.add(TOK[0] + 'z'); await open_sync(A); await A.click('#sy-tok-btn'); await A.fill('#sy-tok', TOK[0] + 'z'); await A.click('text=Continue')
         await wait(A, "SY.token.endsWith('z')&&!SY.lastError", timeout=10000); ok('new token works', True)
+        # a token lasts at most a year: a month before, a warning and "Enter a new token"; a new token clears it
+        ok('settings from before 3.16-en: token counted from the day sync came', await E(A, "(()=>{delete SY.tokenAt;sySave();const c=syLoad();return c.tokenAt===SY_TOKEN_SINCE})()"))
+        await E(A, "SY.tokenAt=Date.now()-340*86400000;sySave()"); await open_sync(A)
+        ok('old token: warning + new-token button', 'almost a year old' in await A.inner_text('.card.sync') and await A.is_visible('#sy-tok-btn'))
+        ok('old token: ⚠ on the footer link', '⚠' in await E(A, "home(),document.getElementById('sylink').textContent"))
+        G.tokens.add(TOK[0] + 'y'); await open_sync(A); await A.click('#sy-tok-btn'); await A.fill('#sy-tok', TOK[0] + 'y'); await A.click('text=Continue')
+        await wait(A, "SY.token.endsWith('y')&&!syTokenOld()", timeout=10000); await open_sync(A)
+        ok('new token: warning gone', 'almost a year old' not in await A.inner_text('.card.sync') and not await A.is_visible('#sy-tok-btn'))
 
         # damaged data from another device: the rest syncs
         G.refs['ge-0000000000aa'] = G.refs[brA[0]]   # A’s data under another name: readable → harmless
