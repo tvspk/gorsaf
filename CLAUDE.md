@@ -15,6 +15,8 @@
   not synced) and add it to `syCount`/`sySetCount`, `sySets`/`syUnion`, `syItems`/`syNorm`/`syPut`. The progress
   documents and `localStorage['gorsaf-en-sync']` are always written together (`syPersist`). Format in the mailbox has
   `v:1`; raise it on an incompatible change. Texts: `SYT` (English only; the English app must contain no Czech).
+  "Reset progress" and "Restore from a backup" with sync on turn sync off on this device (`syReset`, patched in by
+  `sync/inject_sync.py`; decided with the user 10 Dec 2026): a wipe or an old backup never reaches the other devices.
 - QR pairing: `sync/qr.js` (`window.GSQR`, from MemoChat), QR = `GORSAF:` + 8 words in capitals, no token.
 - New English APK: raise `apk/verze-en.txt` ("versionCode versionName", versionCode always +1, name `X.Y-en`), push to
   `main` → Actions builds, checks the certificate (SHA-256 89e9d208…e136c2) and releases `v<versionName>` with

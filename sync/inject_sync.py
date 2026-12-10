@@ -6,7 +6,8 @@ Called by mnemo/make_en.py after the Mnemo data, so game-en is always derived. T
 Idempotent: an earlier copy between the markers is replaced.
 - qr.js + sync.js go just before the game's last line `home();initStore();` (same <script>, so they can wrap
   save / mhSave / show / home / initStore and use S, store, snapshot …).
-- "Reset progress" turns sync off on this device first (syReset), so a wipe never spreads to the other devices.
+- "Reset progress" and "Restore from a backup" turn sync off on this device first (syReset), so a wipe or an old
+  backup never spreads to the other devices; the restore screen says so before the user confirms.
 """
 import os, re, sys
 
@@ -14,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAST = '\nhome();initStore();\n</script>'
 RESET_OLD = 'S.reads={};S.mh={c:{}};save();mhSave();'
 RESET_NEW = 'S.reads={};S.mh={c:{}};syReset();save();mhSave();'
+RESTORE = [('go.onclick=()=>{applySave(d);', "go.onclick=()=>{syReset('restore');applySave(d);"),
+           ('${S.credits} credyd).</em>`', '${S.credits} credyd).${SY?SYT.restoreWarn:\'\'}</em>`')]
 
 
 def main():
@@ -32,6 +35,11 @@ def main():
         if html.count(RESET_OLD) != 1:
             sys.exit('inject_sync: "Reset progress" code not found (the game changed: update RESET_OLD)')
         html = html.replace(RESET_OLD, RESET_NEW)
+    for old, new in RESTORE:
+        if new not in html:
+            if html.count(old) != 1:
+                sys.exit('inject_sync: "Restore from a backup" code not found (the game changed: update RESTORE)')
+            html = html.replace(old, new)
     open(path, 'w', encoding='utf-8').write(html)
     print(f'{os.path.relpath(path)}: sync + QR injected ({len(sy) // 1024} kB + {len(qr) // 1024} kB)')
 

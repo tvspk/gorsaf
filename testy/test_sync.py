@@ -5,7 +5,7 @@ Checks: first device (new code), next devices (code by its first 4 letters, wron
 encryption (only ciphertext on "GitHub", decrypted here with the same HKDF/AES-GCM), credyd earned AND spent summed over
 3 devices (also when changed at the same time), sync again changes nothing and uploads nothing, last changed wins per card
 (srs, Mnemo), station part repaired vs stale broken, weak spots removed, cases/souvenirs/shop union, streak, join with own
-progress (take / add), new token after 401, damaged data of another device, reset progress turns sync off on that device only,
+progress (take / add), new token after 401, damaged data of another device, reset progress and restore from a backup turn sync off on that device only,
 restore from a backup wins everywhere, upload by itself after a change, footer link, no Czech, no sideways scroll at 375 px,
 no script errors, new-version bar (fake GorsafAndroid). Run:  python3 testy/test_sync.py   (needs index.html: build_web.py)"""
 import os, sys, asyncio, json, base64, hashlib, gzip, datetime as dt, threading, functools, http.server, re
@@ -188,7 +188,7 @@ async def main():
 
         # concurrent: A earns 50, B earns 30 and spends 20 (buys an item), both change the same card; B later
         await E(A, f"S.credits+=50;S.srs['c1:x#1']={{i:3,due:'2031-01-01'}};save()")
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.5)   # more than the error of each device’s GitHub clock estimate (skew)
         await E(B, f"S.credits+=30;S.credits-=20;S.owned.add({json.dumps(shop[0])});S.srs['c1:x#1']={{i:0,due:'2026-11-18'}};mnS().c['2r']=[5,1,250,1,0];save();mhSave()")
         for p in (A, B, A): ok(f'{p.name}: sync ok', await sync(p))
         sa, sb = await state(A), await state(B)
@@ -278,11 +278,18 @@ async def main():
         await sync(B); ok('damaged branch: rest synced, message', (await state(B))['err'] == 'damaged' and (await state(B))['cr'] >= 205)
         del G.refs['ge-0000000000bb']; del G.refs['ge-0000000000aa']; await sync(B)
 
-        # restore a backup on A (with sync on): its cards win everywhere
-        await E(A, "S.srs['c1:x#1']={i:5,due:'2032-02-02'};save()"); code_bk = await E(A, 'encodeSave()')
-        await E(A, "S.srs['c1:x#1']={i:0,due:'2026-11-20'};save()"); await sync(A); await sync(B)
-        await E(A, f"(()=>{{const d=decodeSave({json.dumps(code_bk)});applySave(d);save();mhSave()}})()"); await sync(A); await sync(B)
-        ok('restored card wins on B', (await state(B))['srs']['c1:x#1'] == {'i': 5, 'due': '2032-02-02'})
+        # restore a backup on D (with sync on): only D gets it, sync off there, the others keep their newer progress
+        await E(D, "S.srs['c1:x#1']={i:5,due:'2032-02-02'};save()"); code_bk = await E(D, 'encodeSave()')
+        await E(D, "S.srs['c1:x#1']={i:0,due:'2026-11-20'};save()"); await sync(D); await sync(B)
+        await E(D, 'home()'); await D.click('.footnote button.link:text-is("Restore")')
+        await D.fill('textarea.code', code_bk); await D.click('text=Check the code')
+        ok('restore warns that sync turns off', 'Sync will be turned off' in await D.inner_text('.restore'))
+        await D.click('text=Replace my progress')
+        sd = await state(D); ok('restore on D: backup in place, sync off', sd['srs']['c1:x#1'] == {'i': 5, 'due': '2032-02-02'} and not sd['on'])
+        ok('restore note in the footer', 'restored backup stays here' in await D.inner_text('.footnote'))
+        await sync(B); ok('B keeps its newer card after D’s restore', (await state(B))['srs']['c1:x#1'] == {'i': 0, 'due': '2026-11-20'})
+        # D joins again: takes the progress from the others
+        await join(D, TOK[2], code, 'adopt'); ok('D after joining again: takes the others’ card', (await state(D))['srs']['c1:x#1'] == {'i': 0, 'due': '2026-11-20'})
 
         # reset progress on D: only D wiped, sync off there, others keep everything
         cr_before = (await state(A))['cr']

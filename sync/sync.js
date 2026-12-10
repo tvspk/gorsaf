@@ -45,6 +45,8 @@ const SYT={
   qrStarting:'Starting the camera…',qrLooking:'Looking for the code…',qrNoCam:'The camera isn’t available here. Type the 8 words instead.',
   qrDenied:'Gorsaf Abercastell isn’t allowed to use the camera. Allow it in the device settings, or type the 8 words instead.',qrWrong:'That isn’t a Gorsaf Abercastell pairing code.',
   tokenOk:'The token is saved.',resetOff:'Sync was turned off on this device, so the wipe stays here. Your other devices keep their progress.',
+  restoreWarn:' Sync will be turned off on this device; your other devices keep their progress.',
+  restoreOff:'Sync was turned off on this device, so the restored backup stays here. Your other devices keep their progress.',
   upNew:v=>`A new version of the app is ready: ${v}.`,ver:v=>`Version ${v}`,verWeb:v=>`Version ${v} (web)`,upGet:'Download',upLater:'Later',
   e:{offline:'No internet connection. It will try again later.',token:'The token is invalid or has expired. Enter a new one.',
     notfound:'The repository can’t be opened. Check its name and the token’s permissions.',forbidden:'The repository can’t be opened. Check its name and the token’s permissions.',
@@ -238,8 +240,10 @@ function syLeave(){if(!syOn()||navigator.onLine===false)return;const e=SY.lastEr
 window.addEventListener('online',()=>setTimeout(()=>syMaybe(0),2000));
 setInterval(()=>{if(!document.hidden)syMaybe(SY_POLL)},10000);
 /* "Reset progress" with sync on: wipe only here and turn sync off on this device (else the wipe would subtract everywhere) */
-function syReset(){if(!SY)return;SY=null;syKey=null;sySave();syResetNote=true}
-var syResetNote=false;
+/* "Reset progress" and "Restore from a backup" turn sync off on this device first: a wipe or an old backup stays here
+   and never spreads to the other devices (decided with the user, 10 Dec 2026, same as Gamgol and Moonlight Mart) */
+function syReset(why){if(!SY)return;SY=null;syKey=null;sySave();syResetNote=why||'erase'}
+var syResetNote='';
 
 /* ---------- hooks into the game (functions declared by the game are replaced in place) ---------- */
 {const f=save;save=function(){f.apply(this,arguments);syChanged()}}
@@ -256,7 +260,7 @@ function syFoot(){if(!window.GORSAF_LOCAL)return;const f=main.querySelector('.fo
   const rt=[...f.querySelectorAll('button.link')].find(b=>b.textContent==='Restore');if(!rt)return;
   const b=h('button','link',SYT.link+(SY&&SY.lastError&&SY.lastError!=='damaged'?' ⚠':''));b.onclick=syScreen;b.id='sylink';
   rt.after(h('span','',' · '),b);
-  if(syResetNote){syResetNote=false;f.prepend(h('span','sy-note',`<b class="brk">${SYT.resetOff}</b> `))}}
+  if(syResetNote){const w=syResetNote;syResetNote='';f.prepend(h('span','sy-note',`<b class="brk">${w==='restore'?SYT.restoreOff:SYT.resetOff}</b> `))}}
 function syStatus(){if(!SY)return '';if(syBusy)return SYT.busy;if(SY.lastError&&SY.lastError!=='damaged')return syErrText(SY.lastError);
   return (SY.lastSync?SYT.last(syWhen(SY.lastSync)):SYT.never)+(SY.lastError==='damaged'?' '+SYT.e.damaged:'')}
 function syRefresh(msg){const lk=document.getElementById('sylink');if(lk)lk.textContent=SYT.link+(SY&&SY.lastError&&SY.lastError!=='damaged'?' ⚠':'');

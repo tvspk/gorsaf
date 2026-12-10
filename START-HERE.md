@@ -18,7 +18,7 @@ Two apps are built from the same game:
 | Mnemo texts | Czech (`mnemo/decks/`) | British English (`mnemo/decks-en/`, from `mnemo/en-src/*.txt`) |
 | Android id / label | `cymru.gorsaf.abercastell` / Gorsaf Abercastell | `cymru.gorsaf.abercastell.en` / Gorsaf Abercastell EN |
 | Signing key | `apk/signing/gorsaf.jks` | `apk/signing-en/gorsaf-en.jks` (alias `gorsafen`, cert SHA-256 `89e9d208…e136c2`) |
-| Last version | 3.4, versionCode 16 (built locally) | **3.13-en, versionCode 10** (GitHub release; next ≥ 11) |
+| Last version | 3.4, versionCode 16 (built locally) | **3.14-en, versionCode 11** (GitHub release; next ≥ 12) |
 | Sync between devices | no | **yes** (phone, tablet, web) |
 | Where it runs | APK; claude.ai artifact | APK + web https://tvspk.github.io/gorsaf/ (+ a claude.ai artifact, without sync) |
 
@@ -28,6 +28,8 @@ Two apps are built from the same game:
 - **3.12-en (vc 9):** Lost property plays a short Web Audio chime (right) / thud (wrong), `sfx(ok)` in the game file.
 - **3.13-en (vc 10):** "Voice speed" button in the desk footnote (1 → 0.9 → 0.8 → 0.7), per device in
   `localStorage['gorsaf-voice-rate']`, not synced, applied in `audPlay` to every Welsh recording.
+- **3.14-en (vc 11, 10 Dec 2026):** "Restore from a backup" with sync on turns sync off on this device (warned before
+  confirming), so an old backup never overwrites the other devices; same as Gamgol and Moonlight Mart.
 - The Czech app (3.4) and its claude.ai artifact do NOT have 3.12/3.13 yet: they get them with the next local Czech build.
 Details: HANDOFF §000 (end of the section).
 
