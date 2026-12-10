@@ -1,14 +1,15 @@
 # Rules for working on Gorsaf Abercastell (this repository is PUBLIC)
 
 - **HANDOFF.md is the binding description of the project** (read §000 and the section "Sync between devices" first).
-  Reply to the user in Czech.
+  Reply to the user in Czech. The user is not a programmer: give GitHub steps one at a time and wait for "hotovo".
 - **No personal data** in the repository: no real names of users, ages, family relations. Never commit a signing key,
   a password, a token, a pairing code or a backup code (`GORSAF1.…`). Keys live in the user's handoff ZIP and in
   GitHub Secrets only (`GORSAF_EN_KEYSTORE` = base64 of `gorsaf-en.jks`, alias `gorsafen`; `GORSAF_EN_KEYSTORE_PASSWORD`).
   Another key = the update does not install and progress on the phone would be lost.
 - Sources: `game/gorsaf-abercastell.html` (Czech-Mnemo game, also the base of the English one), `mnemo/`, `sync/`.
   **`game-en/gorsaf-abercastell-en.html` is derived**: after any change run `python3 -I mnemo/make_en.py`, then
-  `python3 -I scripts/build_web.py` (index.html, sw.js, manifest for GitHub Pages). The workflow fails when either is stale.
+  `python3 -I scripts/build_web.py` (index.html, sw.js, manifest for GitHub Pages). The workflow fails when either is stale;
+  the hook `.claude/hooks/build.sh` runs both after every reply.
 - Sync (`sync/sync.js`, injected only into the English game by `sync/inject_sync.py`): merge rules are in the comment at
   its top and in HANDOFF. New saved field in `S` = decide its rule (counter / union / max / last changed wins per item /
   not synced) and add it to `syCount`/`sySetCount`, `sySets`/`syUnion`, `syItems`/`syNorm`/`syPut`. The progress
