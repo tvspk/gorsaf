@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0c131f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script>window.GORSAF_WEB_VER="3.17-en"</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0c131f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script>window.GORSAF_WEB_VER="3.18-en"</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script>
 /* Standalone build: progress is kept in the app's own storage on this device instead of a claude.ai account. */
 window.GORSAF_LOCAL=true;
 window.claude={use:async function(n){
@@ -4648,7 +4648,21 @@ const jobPrice=m=>{if(!partOpen(m))return null;if(S.broken.has(m.id))return fixC
 /* ---------- saved progress (per signed-in viewer; the game still runs without it) ---------- */
 let store=null,saving=false,dirty=false,ready=false,lastSaved='',saveFails=0,saveRetry=0;
 const snapshot=()=>({v:1,credits:S.credits,fixed:Object.keys(S.lv).filter(k=>S.lv[k]>0),lv:S.lv,broken:[...S.broken],worn:S.worn,owned:[...S.owned],trophies:[...S.trophies],done:[...S.done],best:S.best,stats:S.stats,review:S.review,words:S.words,decks:S.decks,streak:S.streak,exam:S.exam,cards:S.cards,mutBest:S.mutBest,srs:S.srs,tsrs:S.tsrs,lastBackup:S.lastBackup,reads:S.reads});
-function applySave(d){if(!d||d.v!==1)return;d=JSON.parse(JSON.stringify(d)); // the store hands back a frozen object; work on a copy
+// A save or a pasted backup code is not trusted: numbers must be numbers, lists lists, and no text may carry HTML. What does not fit is left out.
+const svObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),svNum=v=>typeof v==='number'&&isFinite(v),svTxt=v=>typeof v==='string'&&v.length<=200&&!/[<>"&`]/.test(v);
+function svAny(v,n){if(v===null||typeof v==='boolean'||svNum(v)||svTxt(v))return v;if(n>5||!v||typeof v!=='object')return undefined;
+  if(Array.isArray(v))return v.map(x=>svAny(x,n+1)).filter(x=>x!==undefined);return svMap(v,x=>svAny(x,n+1))}
+function svMap(o,f){const r={};for(const k of Object.keys(o)){if(!svTxt(k)||k==='__proto__')continue;const v=f(o[k]);if(v!==undefined)r[k]=v}return r}
+function cleanSave(d){if(!svObj(d)||d.v!==1)return null;
+  const num=v=>svNum(v)?v:undefined,txt=v=>svTxt(v)?v:undefined,list=v=>Array.isArray(v)?v.filter(x=>svNum(x)||svTxt(x)):undefined,
+    map=f=>v=>svObj(v)?svMap(v,f):undefined,rec=x=>svObj(x)?svAny(x,1):undefined,nums=map(num),
+    T={v:num,credits:num,best:num,mutBest:num,fixed:list,broken:list,worn:list,owned:list,trophies:list,done:list,review:list,lv:nums,words:nums,exam:nums,stats:map(nums),
+      cards:map(rec),srs:map(rec),tsrs:map(rec),reads:map(rec),decks:map(x=>svAny(x,1)),lastBackup:txt,at:txt,
+      streak:v=>svObj(v)?svMap(Object.fromEntries(Object.entries(v).filter(([k,x])=>k==='last'||k==='d'?svTxt(x):svNum(x))),x=>x):undefined,
+      mh:v=>svObj(v)&&svObj(v.c)?{c:svMap(v.c,x=>Array.isArray(x)&&x.every(svNum)?x:undefined)}:undefined},r={};
+  for(const k of Object.keys(d)){if(!Object.prototype.hasOwnProperty.call(T,k))continue;const v=T[k](d[k]);if(v!==undefined)r[k]=v}
+  return r}
+function applySave(d){d=cleanSave(d&&JSON.parse(JSON.stringify(d)));if(!d)return; // the store hands back a frozen object; work on a copy
   S.credits=d.credits|0;S.lv=d.lv||Object.fromEntries((d.fixed||[]).map(k=>[k,1]));S.broken=new Set(d.broken||[]);S.owned=new Set(d.owned||[]);S.wornSet=!!d.worn;S.worn=d.worn||[];S.trophies=new Set(d.trophies||[]);S.done=new Set(d.done||[]);S.best=d.best|0;S.stats=d.stats||{};S.words=d.words||{};S.decks=d.decks||{};S.streak=Object.assign({n:0,last:'',best:0,d:'',c:0,lost:0},d.streak||{});S.exam=Object.assign({n:0,best:0},d.exam||{});S.cards=d.cards||{};S.mutBest=d.mutBest|0;S.srs=d.srs||null;S.tsrs=d.tsrs||null;S.lastBackup=isDay(d.lastBackup)?d.lastBackup:'';S.reads=d.reads&&typeof d.reads==='object'?d.reads:{};if(d.mh&&typeof d.mh==='object'&&d.mh.c&&typeof d.mh.c==='object')S.mh={c:d.mh.c};S.review=(d.review||[]).filter(t=>DATA.tags[t]);if(!S.wornSet)S.worn=doneUnitsList();delete S.wornSet;srsMigrate();renameKeys();{const ok=studiedTags();S.review=S.review.filter(t=>ok.has(t))}}
 // words renamed after release: carry saved progress over to the new spelling
 function renameKeys(){for(const [o,n] of [['8:tyn','8:tynn']]){if(S.words[o]!=null&&S.words[n]==null){S.words[n]=S.words[o]}delete S.words[o];
@@ -5584,7 +5598,7 @@ function runStation(done){const ph=()=>setPhase(R.maint?-1:3);ph();let wmsg='';
 const hash=t=>{let h1=5381;for(let i=0;i<t.length;i++)h1=(h1*33^t.charCodeAt(i))>>>0;return h1.toString(36)};
 function encodeSave(){const d=snapshot();if(S.mh&&Object.keys(S.mh.c||{}).length)d.mh=S.mh;d.at=today();const j=JSON.stringify(d);return 'GORSAF1.'+hash(j)+'.'+btoa(unescape(encodeURIComponent(j)))}
 function decodeSave(code){const m=String(code).replace(/\s+/g,'').match(/^GORSAF1\.([0-9a-z]+)\.([A-Za-z0-9+/=]+)$/);if(!m)return null;
-  try{const j=decodeURIComponent(escape(atob(m[2])));if(hash(j)!==m[1])return null;const d=JSON.parse(j);return d&&d.v===1?d:null}catch(e){return null}}
+  try{const j=decodeURIComponent(escape(atob(m[2])));if(hash(j)!==m[1])return null;return cleanSave(JSON.parse(j))}catch(e){return null}}
 function backup(){setPhase(-1);R=null;S.lastBackup=today();save();const code=encodeSave(),c=h('section','card');
   c.append(h('div','eyebrow',`<span>Copi wrth gefn · backup</span><span>${Math.ceil(code.length/1024)} kB</span>`),h('h2','',`Back up your progress`),
     h('p','narr',`This code is your whole file: cases, credits, cards, review schedule, station and cabin. Copy it and keep it somewhere safe, in a note or an email to yourself. <em>Restore pastes it back.</em>`));

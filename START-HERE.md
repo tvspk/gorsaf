@@ -18,7 +18,7 @@ Two apps are built from the same game:
 | Mnemo texts | Czech (`mnemo/decks/`) | British English (`mnemo/decks-en/`, from `mnemo/en-src/*.txt`) |
 | Android id / label | `cymru.gorsaf.abercastell` / Gorsaf Abercastell | `cymru.gorsaf.abercastell.en` / Gorsaf Abercastell EN |
 | Signing key | `apk/signing/gorsaf.jks` | `apk/signing-en/gorsaf-en.jks` (alias `gorsafen`, cert SHA-256 `89e9d208…e136c2`) |
-| Last version | 3.4, versionCode 16 (built locally) | **3.17-en, versionCode 14** (GitHub release; next ≥ 15) |
+| Last version | 3.4, versionCode 16 (built locally) | **3.18-en, versionCode 15** (GitHub release; next ≥ 16) |
 | Sync between devices | no | **yes** (phone, tablet, web) |
 | Where it runs | APK; claude.ai artifact | APK + web https://tvspk.github.io/gorsaf/ (+ a claude.ai artifact, without sync) |
 
@@ -32,6 +32,8 @@ Two apps are built from the same game:
   confirming), so an old backup never overwrites the other devices; same as Gamgol and Moonlight Mart.
 - **3.15-en (vc 12, 10 Dec 2026):** sync compares the state independent of key order and only around the merge
   (from Moonlight Mart 1.27): no needless redraw of the desk after a sync.
+- **3.18-en (vc 15, 22 Dec 2026):** saves and pasted backup codes are checked field by field (`cleanSave` in the game file).
+  A new saved field must be added there too, otherwise it is dropped. The Czech app gets it with its next local build.
 - **3.17-en (vc 14, 22 Dec 2026):** Android's backup to Google switched off (it carried the sync token).
 - **3.16-en (vc 13, 10 Dec 2026):** a month before the sync token turns a year old: a warning on the Sync card, ⚠ on the
   footer link and “Enter a new token” (SY.tokenAt; settings from before: counted from 17 Nov 2026).
