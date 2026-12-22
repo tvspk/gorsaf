@@ -21,6 +21,7 @@
 - New English APK: raise `apk/verze-en.txt` ("versionCode versionName", versionCode always +1, name `X.Y-en`), push to
   `main` → Actions builds, checks the certificate (SHA-256 89e9d208…e136c2) and releases `v<versionName>` with
   `gorsaf-en.apk`. The app offers the new version itself (once in 20 h, `releases/latest`).
+- Android's backup to Google is off (`allowBackup="false"`, decided with the user 22 Dec 2026): it carried the sync token, and a restored phone became a second copy of the same sync device. Keep it off.
 - Audio for the web and the APK: `audio/<key>.mp3` (4208 clips). The Czech app is built locally only (`apk/build.sh`,
   own key `signing/gorsaf.jks`), never by this workflow.
 - Tests: `python3 tools/run_checks.py game-en/gorsaf-abercastell-en.html`, `python3 testy/test_sync.py` (fake GitHub,
